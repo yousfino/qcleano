@@ -6,7 +6,7 @@
     "typecheck": "tsc --noEmit",
     "dev": "tsc && node --watch dist/main.js",
     "build": "tsc",
-    "test": "tsc && node --test dist/app.test.js"
+    "test": "tsc && node --test \"dist/**/*.test.js\""
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
