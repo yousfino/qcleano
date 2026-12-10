@@ -1,4 +1,5 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
+import { bearerTokenHash } from '../auth/session-token.js';
 import { ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { BookingDatabase } from './database.js';
@@ -32,9 +33,8 @@ export class BookingService {
   constructor(private readonly database: BookingDatabase) {}
 
   async authenticate(authorization: string | undefined): Promise<string> {
-    const token = /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(authorization ?? '')?.[1];
-    if (!token) throw new UnauthorizedException();
-    const tokenHash = createHash('sha256').update(token).digest();
+    const tokenHash = bearerTokenHash(authorization);
+    if (!tokenHash) throw new UnauthorizedException();
     const { rows } = await this.database.connection.query<{ id: string; role: string }>(
       `SELECT a.id, a.role FROM sessions s JOIN accounts a ON a.id = s.account_id
        WHERE s.token_hash = $1 AND s.expires_at > clock_timestamp()`,

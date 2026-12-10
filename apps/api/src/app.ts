@@ -1,4 +1,7 @@
 import { Controller, Get, Module } from '@nestjs/common';
+import { CustomerAuthController } from './auth/customer-auth.controller.js';
+import { CustomerAuthService } from './auth/customer-auth.service.js';
+import { SmsDelivery } from './auth/sms.js';
 import { BookingController } from './bookings/booking.controller.js';
 import { BookingDatabase } from './bookings/database.js';
 import { BookingService } from './bookings/booking.service.js';
@@ -12,7 +15,7 @@ class HealthController {
 }
 
 @Module({
-  controllers: [HealthController, BookingController],
-  providers: [BookingDatabase, BookingService],
+  controllers: [HealthController, BookingController, CustomerAuthController],
+  providers: [BookingDatabase, BookingService, CustomerAuthService, SmsDelivery],
 })
 export class AppModule {}
