@@ -16,6 +16,7 @@ jobs:
           node-version-file: .node-version
       - run: npm install --global pnpm@11.25.0
       - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --audit-level=moderate
       - run: pnpm check
       - run: pnpm build
         env:
