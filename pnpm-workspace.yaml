@@ -1,0 +1,5 @@
+packages:
+  - apps/*
+
+overrides:
+  "@expo/fingerprint>minimatch": "11.0.10"

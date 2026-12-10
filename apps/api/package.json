@@ -1,0 +1,22 @@
+{
+  "name": "@qcleano/api",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "dev": "tsc && node --watch dist/main.js",
+    "build": "tsc",
+    "test": "tsc && node --test dist/app.test.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "12.6.3",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/platform-express": "12.6.3",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24"
+  },
+  "type": "module"
+}
