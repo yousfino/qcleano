@@ -1,7 +1,7 @@
 const maxMoneyCents = 9_999_999_999n;
 const quoteLifetimeMs = 30 * 60 * 1000;
 
-interface Service {
+export interface Service {
   readonly id: string;
   readonly name: string;
   readonly active: boolean;
@@ -9,12 +9,12 @@ interface Service {
   readonly basePriceCents: number;
 }
 
-interface Selection {
+export interface Selection {
   readonly serviceId: string;
   readonly roomCount: number;
 }
 
-interface Pricing {
+export interface Pricing {
   readonly version: number;
   readonly maximumTravelFeeCents: number;
   readonly roundingCents: 1 | 5 | 10 | 100;
@@ -45,7 +45,7 @@ export class QuoteError extends Error {
   }
 }
 
-interface Quote {
+export interface Quote {
   readonly customerId: string;
   readonly propertyId: string;
   readonly lines: readonly QuoteLine[];

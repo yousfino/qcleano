@@ -26,7 +26,11 @@ jobs:
         run: |
           export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
           docker compose up -d --wait
-          docker compose exec -T postgres psql -U qcleano -d qcleano -v ON_ERROR_STOP=1 -c 'SELECT 1'
+          docker compose exec -T postgres createdb -U qcleano qcleano_test
+          export DATABASE_URL="postgresql://qcleano:${POSTGRES_PASSWORD}@127.0.0.1:55432/qcleano_test"
+          pnpm --filter @qcleano/api db:migrate
+          pnpm --filter @qcleano/api db:migrate
+          pnpm --filter @qcleano/api test:integration
       - name: Stop local PostgreSQL
         if: always()
         run: POSTGRES_PASSWORD=unused docker compose down --volumes
