@@ -19,6 +19,7 @@ docker compose up -d --wait
 pnpm dev
 ```
 
+- PostgreSQL: connect from the host at `127.0.0.1:55432`. Inside the Compose network, use `postgres:5432`.
 - API: open http://127.0.0.1:4000/health and expect `{"status":"ok"}`.
 - Admin: open http://localhost:3000 and expect **API connected**.
 - Mobile: open the Expo project in an SDK-compatible iOS simulator or Android emulator. Use `http://127.0.0.1:4000` for the iOS simulator and `http://10.0.2.2:4000` for the standard Android emulator. Restart Expo after editing its env file. For a physical device on a trusted LAN, set the origin to the workstation's LAN address and run the API with `API_HOST=0.0.0.0`. Android devices may require a debug build or a trusted HTTPS endpoint where cleartext HTTP is blocked.
