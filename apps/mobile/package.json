@@ -1,0 +1,20 @@
+{
+  "name": "@qcleano/mobile",
+  "private": true,
+  "version": "0.1.0",
+  "main": "index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "dev": "expo start",
+    "build": "expo export --platform android --platform ios"
+  },
+  "dependencies": {
+    "expo": "58.1.2",
+    "react": "19.3.0",
+    "react-native": "0.88.2"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/node": "^24"
+  }
+}

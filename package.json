@@ -1,0 +1,20 @@
+{
+  "name": "qcleano",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24.22.3 <25"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "check": "pnpm lint && pnpm -r typecheck && pnpm --filter @qcleano/api test",
+    "build": "pnpm -r build",
+    "lint": "eslint apps --ext .ts,.tsx",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.50.0"
+  }
+}
