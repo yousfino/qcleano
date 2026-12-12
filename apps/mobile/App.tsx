@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
-import { apiOrigin, AuthError, createAuthClient, type Session } from './auth/client';
+import { apiOrigin, AuthError, createAuthClient, type PropertyInput, type Session } from './auth/client';
 import { clearSession, loadSession, saveSession } from './auth/storage';
+import { PropertiesScreen } from './properties/PropertiesScreen';
 
 const origin = apiOrigin(process.env.EXPO_PUBLIC_API_ORIGIN, __DEV__);
 const client = origin ? createAuthClient(origin) : undefined;
@@ -45,10 +46,10 @@ export default function App() {
   const [error, setError] = useState('');
   const inFlight = useRef(false);
 
-  const restore = useCallback(async () => {
+  const restore = useCallback(async (showLoading = true) => {
     if (inFlight.current) return;
     setError('');
-    setPhase('loading');
+    if (showLoading) setPhase('loading');
     if (!origin || !client) {
       setError('The sign-in server has not been configured.');
       setPhase('retry');
@@ -60,7 +61,7 @@ export default function App() {
       if (saved) {
         try {
           await client.validate(saved);
-          setSession(saved);
+          setSession((current) => current?.accessToken === saved.accessToken ? current : saved);
           setPhase('signed-in');
           return;
         } catch (cause) {
@@ -89,7 +90,7 @@ export default function App() {
   useEffect(() => {
     if (phase !== 'signed-in' || !session || busy) return;
     const verifyOnResume = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void restore();
+      if (state === 'active') void restore(false);
     });
     const timer = setTimeout(() => void restore(), Math.max(0, session.expiresAt - Date.now()));
     return () => {
@@ -152,13 +153,23 @@ export default function App() {
     });
   }
 
+  const loadProperties = useCallback(() => {
+    if (!client || !session) return Promise.reject(new Error('Missing session.'));
+    return client.listProperties(session);
+  }, [session]);
+
+  const createProperty = useCallback((property: PropertyInput) => {
+    if (!client || !session) return Promise.reject(new Error('Missing session.'));
+    return client.createProperty(session, property);
+  }, [session]);
+
   const resendSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
 
   return (
-    <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView style={[styles.page, phase === 'signed-in' && styles.propertyPage]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView contentContainerStyle={[styles.content, phase === 'signed-in' && styles.propertyContent]} keyboardShouldPersistTaps="handled">
         <View style={styles.card}>
-          <Text style={styles.brand}>Qcleano</Text>
+          {phase !== 'signed-in' && <Text style={styles.brand}>Qcleano</Text>}
           {phase === 'loading' && <Text style={styles.description}>Checking your session…</Text>}
           {phase === 'retry' && <Button label="Try again" onPress={() => void restore()} />}
           {phase === 'phone' && (
@@ -191,10 +202,8 @@ export default function App() {
             </>
           )}
           {phase === 'signed-in' && (
-            <>
-              <Text accessibilityRole="header" style={styles.heading}>You’re signed in</Text>
-              <Button label={busy ? 'Signing out…' : 'Sign out'} onPress={logout} disabled={busy} secondary />
-            </>
+            <PropertiesScreen load={loadProperties} create={createProperty} onUnauthorized={restore}
+              onSignOut={logout} signingOut={busy} />
           )}
           {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
         </View>
@@ -204,6 +213,8 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  propertyPage: { backgroundColor: '#fff' },
+  propertyContent: { justifyContent: 'flex-start' },
   page: { flex: 1, backgroundColor: '#f0f7f5' },
   content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 64 },
   card: { width: '100%', maxWidth: 440, alignSelf: 'center', gap: 12 },
