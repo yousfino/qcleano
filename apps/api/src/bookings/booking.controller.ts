@@ -1,4 +1,4 @@
-import { BadRequestException, Body, ConflictException, Controller, Header, Headers, NotFoundException, Post } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Get, Header, Headers, NotFoundException, Param, Post } from '@nestjs/common';
 import { BookingService } from './booking.service.js';
 import { QuoteError } from './quote.js';
 
@@ -32,6 +32,20 @@ async function mapQuoteErrors<T>(operation: Promise<T>): Promise<T> {
 @Controller()
 export class BookingController {
   constructor(private readonly bookings: BookingService) {}
+
+  @Get('services')
+  @Header('Cache-Control', 'no-store')
+  async services(@Headers('authorization') authorization: string | undefined) {
+    await this.bookings.authenticate(authorization);
+    return this.bookings.listServices();
+  }
+
+  @Get('bookings/by-quote/:quoteId')
+  @Header('Cache-Control', 'no-store')
+  async findBooking(@Headers('authorization') authorization: string | undefined, @Param('quoteId') quoteId: string) {
+    const customerId = await this.bookings.authenticate(authorization);
+    return this.bookings.findByQuote(customerId, uuid(quoteId, 'quoteId'));
+  }
 
   @Post('booking-quotes')
   @Header('Cache-Control', 'no-store')

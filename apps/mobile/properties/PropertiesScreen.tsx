@@ -12,12 +12,13 @@ const initial = { label: '', propertyType: 'HOUSE', streetAddress: '', suburb: '
 type Fields = typeof initial;
 type Coordinates = { latitude: number; longitude: number };
 
-export function PropertiesScreen({ load, create, onUnauthorized, onSignOut, signingOut }: {
+export function PropertiesScreen({ load, create, onUnauthorized, onSignOut, signingOut, onBook }: {
   load: () => Promise<Property[]>;
   create: (property: PropertyInput) => Promise<void>;
   onUnauthorized: () => Promise<void>;
   onSignOut: () => void;
   signingOut: boolean;
+  onBook: (property: Property) => void;
 }) {
   const [properties, setProperties] = useState<Property[]>();
   const [adding, setAdding] = useState(false);
@@ -185,6 +186,8 @@ export function PropertiesScreen({ load, create, onUnauthorized, onSignOut, sign
                 {property.address.streetAddress}, {property.address.suburb} {property.address.state} {property.address.postcode}
               </Text>}
               {!property.active && <Text style={styles.body}>Inactive</Text>}
+              {property.active && property.address?.latitude != null && property.address.longitude != null &&
+                <Action text="Book cleaning" disabled={locked} onPress={() => onBook(property)} secondary />}
             </View>
           ))}
           {error && <Action text="Refresh properties" disabled={locked} secondary

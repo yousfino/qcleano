@@ -46,6 +46,26 @@ export class BookingService {
     return account.id;
   }
 
+  async listServices() {
+    const { rows } = await this.database.connection.query<Omit<Service, 'active'>>(
+      `SELECT id, name, room_price_cents::float8 AS "roomPriceCents",
+         base_price_cents::float8 AS "basePriceCents"
+       FROM services WHERE active ORDER BY name, id`,
+    );
+    return rows;
+  }
+
+  async findByQuote(customerId: string, quoteId: string) {
+    const { rows: [booking] } = await this.database.connection.query<Quote & { id: string }>(
+      `SELECT b.id, ${quoteProjection}
+       FROM bookings b JOIN booking_quotes q ON q.id = b.quote_id
+       WHERE q.id = $1 AND q.customer_id = $2`,
+      [quoteId, customerId],
+    );
+    if (!booking) throw new NotFoundException('Booking not found.');
+    return { id: booking.id, quoteId, status: 'pending' as const, quote: publicQuote(booking) };
+  }
+
   async createQuote(customerId: string, propertyId: string, selections: readonly Selection[]) {
     return this.database.transaction(async (client) => {
       await client.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');

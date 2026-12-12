@@ -42,3 +42,29 @@ Remove-Item Env:DATABASE_URL
 ```
 
 Run `createdb` only the first time. The migration can run again safely. The booking integration test creates synthetic records, checks authentication and ownership, and verifies that eight concurrent HTTP requests create exactly one booking at the frozen price.
+
+## Expo booking request
+
+My properties shows **Book cleaning** for active addresses with coordinates. The flow follows the legacy cleaning-type, add-on, and maximum-price review sequence using its blue and navy palette. The Expo implementation combines cleaning type and add-ons on one screen and starts from a saved property. Scheduling, checkout, dispatch, and final device visual comparison remain pending.
+
+`GET /services` lists active services for the authenticated customer. A zero per-room price indicates a flat add-on. Review shows the server's frozen quote, including the maximum travel allowance. Confirmation creates a pending booking. If the confirmation response is lost, the app attempts to recover the booking via `GET /bookings/by-quote/:quoteId`. That lookup is restricted to the quote owner.
+
+### Verify on the Android emulator
+
+Start the local API and Metro using the existing [local SMS instructions](customer-sign-in.md#android-emulator-without-sms-billing). Use your disposable `qcleano_test` database. If it has no catalog entries, run this from the repo root in PowerShell to insert synthetic examples:
+
+```powershell
+@'
+INSERT INTO services (id, name, room_price_cents, base_price_cents)
+VALUES ('00000000-0000-4000-8000-000000000901', 'Test deep cleaning', 1, 49),
+       ('00000000-0000-4000-8000-000000000902', 'Test oven add-on', 0, 250)
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO pricing (version, maximum_travel_fee_cents, rounding_cents)
+VALUES (1, 0, 1) ON CONFLICT (singleton) DO NOTHING;
+'@ | docker compose exec -T postgres psql -U qcleano -d qcleano_test -v ON_ERROR_STOP=1
+```
+
+1. Sign in, open My properties, and tap Book cleaning on a saved property. Select Test deep cleaning, set one room, and select Test oven add-on.
+2. Tap Review quote. The service subtotal should be AUD 3.00. The maximum total reflects the active pricing configuration and may include a travel allowance.
+3. Tap Confirm booking. Expect Booking requested, status Pending, and a booking ID.
+4. Run `pnpm --filter @qcleano/mobile test` for the client contract tests. The PostgreSQL integration suite exercises active catalog visibility and confirms that the booking receipt is accessible only to the owner.

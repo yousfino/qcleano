@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
-import { apiOrigin, AuthError, createAuthClient, type PropertyInput, type Session } from './auth/client';
+import { apiOrigin, AuthError, createAuthClient, type Property, type PropertyInput, type Session } from './auth/client';
 import { clearSession, loadSession, saveSession } from './auth/storage';
+import { BookingScreen } from './bookings/BookingScreen';
 import { PropertiesScreen } from './properties/PropertiesScreen';
 
 const origin = apiOrigin(process.env.EXPO_PUBLIC_API_ORIGIN, __DEV__);
@@ -38,6 +39,7 @@ function Button({ label, onPress, disabled, secondary }: {
 export default function App() {
   const [phase, setPhase] = useState<'loading' | 'retry' | 'phone' | 'code' | 'signed-in'>('loading');
   const [session, setSession] = useState<Session>();
+  const [bookingProperty, setBookingProperty] = useState<Property>();
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [resendAt, setResendAt] = useState(0);
@@ -70,6 +72,7 @@ export default function App() {
         }
       }
       setSession(undefined);
+      setBookingProperty(undefined);
       setPhase('phone');
     } catch {
       setError('Could not check your session. Try again when connected.');
@@ -149,6 +152,7 @@ export default function App() {
       await client.logout(session);
       await clearSession();
       setSession(undefined);
+      setBookingProperty(undefined);
       setPhase('phone');
     });
   }
@@ -162,6 +166,13 @@ export default function App() {
     if (!client || !session) return Promise.reject(new Error('Missing session.'));
     return client.createProperty(session, property);
   }, [session]);
+
+  const loadCatalog = useCallback(() => {
+    if (!client || !session) return Promise.reject(new Error('Missing session.'));
+    return client.listServices(session);
+  }, [session]);
+
+  const closeBooking = useCallback(() => setBookingProperty(undefined), []);
 
   const resendSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
 
@@ -201,10 +212,15 @@ export default function App() {
               <Button label="Change number" disabled={busy} onPress={() => { setCode(''); setError(''); setPhase('phone'); }} secondary />
             </>
           )}
-          {phase === 'signed-in' && (
+          {phase === 'signed-in' && client && session && (bookingProperty ? (
+            <BookingScreen property={bookingProperty} catalog={loadCatalog} onBack={closeBooking}
+              quote={(selections) => client.quoteBooking(session, bookingProperty.id, selections)}
+              confirm={(id) => client.confirmBooking(session, bookingProperty.id, id)}
+              find={(id) => client.findBooking(session, id)} onUnauthorized={restore} />
+          ) : (
             <PropertiesScreen load={loadProperties} create={createProperty} onUnauthorized={restore}
-              onSignOut={logout} signingOut={busy} />
-          )}
+              onSignOut={logout} signingOut={busy} onBook={setBookingProperty} />
+          ))}
           {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
         </View>
       </ScrollView>
