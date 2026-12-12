@@ -24,7 +24,7 @@ The API uses the `pg` driver and versioned SQL migrations so the quote lock, own
 | `POST /booking-quotes` | `propertyId` and `selections` containing `serviceId` and `roomCount` | Stored quote snapshot and maximum price |
 | `POST /bookings` | `propertyId` and `quoteId` | Pending booking with its stored quote |
 
-Both endpoints require an opaque bearer session issued to a customer. The session table stores SHA-256 token hashes and expiration timestamps. This branch provides session verification and synthetic test fixtures. Customer account creation, login, session issuance, property management, catalog administration, scheduling, and dispatch remain separate integration work. The API currently records unscheduled pending bookings. The quote maximum is an upper bound, and the API initiates no payments.
+Both endpoints require an opaque bearer session issued to a customer. The session table stores SHA-256 token hashes and expiration timestamps. The [customer sign-in API](customer-sign-in.md) verifies SMS codes and issues customer sessions. Property management, catalog administration, scheduling, and dispatch remain separate integration work. The API currently records unscheduled pending bookings. The quote maximum is an upper bound, and the API initiates no payments.
 
 The API checks property ownership, active status and coordinates. Booking creation locks the quote row before checking expiry and prior use. A unique constraint on the booking's quote ID provides a database-level guarantee, and the booking references its persisted price snapshot.
 
@@ -41,4 +41,4 @@ pnpm --filter @qcleano/api test:integration
 Remove-Item Env:DATABASE_URL
 ```
 
-Run `createdb` only the first time. The migration can run again safely. The integration test creates synthetic records, checks authentication and ownership, and verifies that eight concurrent HTTP requests create exactly one booking at the frozen price.
+Run `createdb` only the first time. The migration can run again safely. The booking integration test creates synthetic records, checks authentication and ownership, and verifies that eight concurrent HTTP requests create exactly one booking at the frozen price.

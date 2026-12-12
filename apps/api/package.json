@@ -8,7 +8,7 @@
     "build": "tsc",
     "test": "tsc && node --test \"dist/**/*.test.js\"",
     "db:migrate": "tsc && node dist/bookings/migrate.js",
-    "test:integration": "tsc && node --test dist/bookings/booking.integration.js"
+    "test:integration": "tsc && node --test \"dist/**/*.integration.js\""
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
