@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "pnpm -r --parallel dev",
-    "check": "pnpm lint && pnpm -r typecheck && pnpm --filter @qcleano/api test",
+    "check": "pnpm lint && pnpm -r typecheck && pnpm --filter @qcleano/api test && pnpm --filter @qcleano/mobile test",
     "build": "pnpm -r build",
     "lint": "eslint apps --ext .ts,.tsx",
     "smoke": "node scripts/smoke.mjs"

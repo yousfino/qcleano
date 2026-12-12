@@ -76,9 +76,14 @@ test('SMS sign-in issues a single usable session, enforces limits and supports l
     assert.equal(stored.rowCount, 1);
     assert.equal(stored.rows[0]?.account_id, customerId);
 
+    const getSession = () => fetch(new URL('/auth/session', origin), {
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
+    assert.deepEqual(await (await getSession()).json(), { customerId });
     assert.equal((await post('/booking-quotes', {}, accessToken)).status, 400);
     assert.equal((await post('/auth/logout', {}, accessToken)).status, 204);
     assert.equal((await post('/booking-quotes', {}, accessToken)).status, 401);
+    assert.equal((await getSession()).status, 401);
     await pool.query("UPDATE customer_otp_challenges SET created_at = now() - interval '61 seconds' WHERE phone = $1", [phone]);
     assert.equal((await request(phone)).status, 200);
     const nextCode = sent.get(phone);
