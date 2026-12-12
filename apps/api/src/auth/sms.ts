@@ -3,10 +3,15 @@ import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 @Injectable()
 export class SmsDelivery {
   assertConfigured(): void {
+    if (this.useLocalDelivery()) return;
     if (!this.configuration()) throw new ServiceUnavailableException('SMS sign-in is unavailable.');
   }
 
   async sendCode(phone: string, code: string): Promise<void> {
+    if (this.useLocalDelivery()) {
+      console.info(`[Local Qcleano SMS] Number ending in ${phone.slice(-4)}: ${code}`);
+      return;
+    }
     const config = this.configuration();
     if (!config) throw new ServiceUnavailableException('SMS sign-in is unavailable.');
     const { account, key, secret, service } = config;
@@ -24,6 +29,15 @@ export class SmsDelivery {
     const accepted = response.status === 201;
     await response.body?.cancel();
     if (!accepted) throw new ServiceUnavailableException('SMS delivery is unavailable.');
+  }
+
+  private useLocalDelivery(): boolean {
+    if (process.env.CUSTOMER_SMS_DELIVERY !== 'local') return false;
+    if (process.env.NODE_ENV !== 'development' ||
+        (process.env.API_HOST ?? '127.0.0.1') !== '127.0.0.1') {
+      throw new ServiceUnavailableException('Local SMS requires development mode and a loopback API.');
+    }
+    return true;
   }
 
   private configuration() {
