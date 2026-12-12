@@ -5,6 +5,7 @@ import { SmsDelivery } from './auth/sms.js';
 import { BookingController } from './bookings/booking.controller.js';
 import { BookingDatabase } from './bookings/database.js';
 import { BookingService } from './bookings/booking.service.js';
+import { PropertiesController } from './properties/properties.controller.js';
 
 @Controller()
 class HealthController {
@@ -15,7 +16,7 @@ class HealthController {
 }
 
 @Module({
-  controllers: [HealthController, BookingController, CustomerAuthController],
+  controllers: [HealthController, BookingController, CustomerAuthController, PropertiesController],
   providers: [BookingDatabase, BookingService, CustomerAuthService, SmsDelivery],
 })
 export class AppModule {}

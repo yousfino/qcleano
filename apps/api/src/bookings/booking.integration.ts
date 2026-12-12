@@ -6,7 +6,7 @@ import { NestFactory } from '@nestjs/core';
 import { Pool } from 'pg';
 import { AppModule } from '../app.js';
 
-test('persists owned quotes and consumes each quote once under concurrent HTTP requests', async () => {
+test('creates owned properties and consumes each persisted quote once under concurrent HTTP requests', async () => {
   assert.ok(process.env.DATABASE_URL, 'Set DATABASE_URL to a disposable migrated test database.');
   assert.match(new URL(process.env.DATABASE_URL).pathname, /_test$/, 'Use a database with a _test suffix.');
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -15,7 +15,6 @@ test('persists owned quotes and consumes each quote once under concurrent HTTP r
     const customer = randomUUID();
     const other = randomUUID();
     const admin = randomUUID();
-    const property = randomUUID();
     const otherProperty = randomUUID();
     const missingCoordinates = randomUUID();
     const service = randomUUID();
@@ -34,8 +33,8 @@ test('persists owned quotes and consumes each quote once under concurrent HTTP r
       ]);
     }
     await pool.query(
-      'INSERT INTO properties (id, customer_id, latitude, longitude) VALUES ($1,$2,-33.86,151.21), ($3,$4,-33.86,151.21), ($5,$2,NULL,NULL)',
-      [property, customer, otherProperty, other, missingCoordinates],
+      'INSERT INTO properties (id, customer_id, latitude, longitude) VALUES ($1,$2,-33.86,151.21), ($3,$4,NULL,NULL)',
+      [otherProperty, other, missingCoordinates, customer],
     );
     await pool.query("INSERT INTO services VALUES ($1,'Cleaning',true,1,49)", [service]);
     await pool.query(
@@ -50,6 +49,28 @@ test('persists owned quotes and consumes each quote once under concurrent HTTP r
       headers: { 'content-type': 'application/json', ...(bearer ? { authorization: `Bearer ${bearer}` } : {}) },
       body: JSON.stringify(body),
     });
+    const get = (path: string, bearer: string) => fetch(new URL(path, origin), {
+      headers: { authorization: `Bearer ${bearer}` },
+    });
+    const address = { streetAddress: '12 Test Street', suburb: 'Darwin', state: 'NT', postcode: '0800',
+      latitude: -12.46, longitude: 130.84 };
+    assert.equal((await post('/properties', { address })).status, 401);
+    assert.equal((await post('/properties', { address }, adminToken)).status, 403);
+    assert.equal((await post('/properties', { address: { ...address, postcode: '800' } }, token)).status, 400);
+    assert.equal((await post('/properties', { address: { ...address, state: 'XX' } }, token)).status, 400);
+    assert.equal((await post('/properties', { address: { ...address, latitude: null } }, token)).status, 400);
+    const saved = await post('/properties', { label: ' Test home ', propertyType: 'UNIT', address }, token);
+    assert.equal(saved.status, 201);
+    assert.equal(saved.headers.get('cache-control'), 'no-store');
+    const { id: property } = await saved.json() as { id: string };
+    const expected = { id: property, label: 'Test home', propertyType: 'UNIT', active: true,
+      address: { ...address, country: 'AU' } };
+    assert.deepEqual(await (await get(`/properties/${property}`, token)).json(), expected);
+    assert.equal((await get(`/properties/${property}`, otherToken)).status, 404);
+    const list = await (await get('/properties', token)).json() as { id: string; address: unknown }[];
+    assert.deepEqual(list.map(({ id }) => id).sort(), [missingCoordinates, property].sort());
+    assert.equal(list.find(({ id }) => id === missingCoordinates)?.address, null);
+
     const quoteRequest = { propertyId: property, selections: [{ serviceId: service, roomCount: 1 }] };
     assert.equal((await post('/booking-quotes', quoteRequest)).status, 401);
     assert.equal((await post('/booking-quotes', quoteRequest, expiredToken)).status, 401);
