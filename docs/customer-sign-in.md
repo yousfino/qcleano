@@ -32,3 +32,15 @@ The app uses the phone and verification code screens, cooldown, session restore,
 3. Run `pnpm --filter @qcleano/mobile dev`. Request a code, try an incorrect code, then verify the correct one. Restart the app to verify session restore. Sign out and restart again to verify the phone screen returns.
 
 Run `pnpm --filter @qcleano/mobile test` to test the client without SMS or native devices. The mobile sign-in UI ends at the signed-in state until the customer screens are connected.
+
+## Android emulator without SMS billing
+
+Use a disposable local PostgreSQL database. Add these variables to the ignored `apps/api/.env.local` alongside `DATABASE_URL` and a generated `CUSTOMER_OTP_HMAC_KEY`:
+
+```dotenv
+NODE_ENV=development
+CUSTOMER_SMS_DELIVERY=local
+API_HOST=127.0.0.1
+```
+
+Start the API with `node --env-file=apps/api/.env.local apps/api/dist/main.js` after building and migrating. Use `http://10.0.2.2:4000` as the mobile API origin. Request a code for a synthetic number such as `0400 000 000` and read the six digits in the API terminal. This path exercises sign-in and session restore without calling Twilio. The local mode rejects production and non-loopback bindings.
