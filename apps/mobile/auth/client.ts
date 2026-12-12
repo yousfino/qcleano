@@ -22,6 +22,32 @@ export interface Property {
   }) | null;
 }
 
+export interface CatalogService {
+  id: string;
+  name: string;
+  roomPriceCents: number;
+  basePriceCents: number;
+}
+
+export interface BookingSelection {
+  serviceId: string;
+  roomCount: number;
+}
+
+export interface BookingQuote {
+  id: string;
+  lines: { name: string; roomCount: number; roomPriceCents: number; basePriceCents: number }[];
+  servicesTotalCents: number;
+  maximumTotalCents: number;
+  expiresAtMs: number;
+}
+
+export interface BookingReceipt {
+  id: string;
+  quoteId: string;
+  status: 'pending';
+}
+
 export interface Session {
   accessToken: string;
   expiresAt: number;
@@ -91,6 +117,28 @@ export function createAuthClient(origin: string, send: typeof fetch = fetch) {
       const session = readSession({ accessToken: result?.accessToken, expiresAt: started + seconds * 1000 });
       if (!session) throw new Error('Invalid session.');
       return session;
+    },
+    async listServices(session: Session): Promise<CatalogService[]> {
+      return request('/services', { headers: { Authorization: `Bearer ${session.accessToken}` } });
+    },
+    async quoteBooking(session: Session, propertyId: string, selections: BookingSelection[]): Promise<BookingQuote> {
+      return request('/booking-quotes', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ propertyId, selections }),
+      });
+    },
+    async confirmBooking(session: Session, propertyId: string, quoteId: string): Promise<BookingReceipt> {
+      return request('/bookings', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ propertyId, quoteId }),
+      });
+    },
+    async findBooking(session: Session, quoteId: string): Promise<BookingReceipt> {
+      return request(`/bookings/by-quote/${encodeURIComponent(quoteId)}`, {
+        headers: { Authorization: `Bearer ${session.accessToken}` },
+      });
     },
     async listProperties(session: Session): Promise<Property[]> {
       const result = await request('/properties', { headers: { Authorization: `Bearer ${session.accessToken}` } });

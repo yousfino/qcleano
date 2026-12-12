@@ -67,3 +67,27 @@ test('lists and creates properties with the customer session', async () => {
     ['/properties', 'POST', { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, JSON.stringify(property)],
   ]);
 });
+
+test('fetches the catalog and confirms a booking using the server quote ID', async () => {
+  const calls = [];
+  const client = createAuthClient(origin, async (url, options) => {
+    const path = new URL(url).pathname;
+    calls.push([path, options.method ?? 'GET', options.headers.Authorization, options.body]);
+    if (path === '/services') return Response.json([{ id: 'service' }]);
+    if (path === '/booking-quotes') return Response.json({ id: 'quote' });
+    return Response.json({ id: 'booking', quoteId: 'quote', status: 'pending' });
+  });
+  const session = { accessToken, expiresAt: Date.now() + 1000 };
+  assert.deepEqual(await client.listServices(session), [{ id: 'service' }]);
+  const quote = await client.quoteBooking(session, 'property', [{ serviceId: 'service', roomCount: 2 }]);
+  assert.equal(quote.id, 'quote');
+  const receipt = await client.confirmBooking(session, 'property', quote.id);
+  assert.deepEqual(await client.findBooking(session, quote.id), receipt);
+  const bearer = `Bearer ${accessToken}`;
+  assert.deepEqual(calls, [
+    ['/services', 'GET', bearer, undefined],
+    ['/booking-quotes', 'POST', bearer, '{"propertyId":"property","selections":[{"serviceId":"service","roomCount":2}]}'],
+    ['/bookings', 'POST', bearer, '{"propertyId":"property","quoteId":"quote"}'],
+    ['/bookings/by-quote/quote', 'GET', bearer, undefined],
+  ]);
+});

@@ -52,6 +52,11 @@ test('creates owned properties and consumes each persisted quote once under conc
     const get = (path: string, bearer: string) => fetch(new URL(path, origin), {
       headers: { authorization: `Bearer ${bearer}` },
     });
+    assert.equal((await get('/services', adminToken)).status, 403);
+    const catalog = await get('/services', token);
+    assert.equal(catalog.status, 200);
+    const activeServices = await catalog.json() as { id: string }[];
+    assert.ok(activeServices.some(({ id }) => id === service));
     const address = { streetAddress: '12 Test Street', suburb: 'Darwin', state: 'NT', postcode: '0800',
       latitude: -12.46, longitude: 130.84 };
     assert.equal((await post('/properties', { address })).status, 401);
@@ -92,6 +97,9 @@ test('creates owned properties and consumes each persisted quote once under conc
 
     await pool.query('UPDATE services SET active = false, base_price_cents = 100 WHERE id = $1', [service]);
     assert.equal((await post('/booking-quotes', quoteRequest, token)).status, 400);
+    const updatedCatalog = await (await get('/services', token)).json() as { id: string }[];
+    assert.ok(!updatedCatalog.some(({ id }) => id === service));
+
     const bookingRequest = { propertyId: property, quoteId: quote.id };
     assert.equal((await post('/bookings', bookingRequest, otherToken)).status, 404);
     assert.equal((await post('/bookings', { ...bookingRequest, propertyId: otherProperty }, token)).status, 400);
@@ -99,7 +107,11 @@ test('creates owned properties and consumes each persisted quote once under conc
     assert.deepEqual(requests.map((response) => response.status).sort(), [201, 409, 409, 409, 409, 409, 409, 409]);
     const success = requests.find((response) => response.status === 201);
     assert.ok(success);
-    assert.deepEqual((await success.json() as { quote: unknown }).quote, {
+    const receipt = await success.json() as { id: string; quote: unknown };
+    const receiptPath = `/bookings/by-quote/${quote.id}`;
+    assert.deepEqual(await (await get(receiptPath, token)).json(), receipt);
+    assert.equal((await get(receiptPath, otherToken)).status, 404);
+    assert.deepEqual(receipt.quote, {
       lines: [{ serviceId: service, name: 'Cleaning', roomCount: 1, basePriceCents: 49, roomPriceCents: 1 }],
       servicesTotalCents: 50,
       maximumTotalCents: 55,
