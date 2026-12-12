@@ -48,3 +48,22 @@ test('preserves HTTP error status and rejects malformed successful responses', a
   const malformed = createAuthClient(origin, async () => Response.json({ accessToken: 'short', expiresInSeconds: 100 }));
   await assert.rejects(malformed.verifyCode('0400000000', '000000'), /Invalid session/);
 });
+
+test('lists and creates properties with the customer session', async () => {
+  const calls = [];
+  const client = createAuthClient(origin, async (url, options) => {
+    calls.push([new URL(url).pathname, options.method ?? 'GET', options.headers, options.body]);
+    return Response.json(options.method ? { id: 'property' } : [{ id: 'property' }]);
+  });
+  const session = { accessToken, expiresAt: Date.now() + 1000 };
+  const property = {
+    label: 'Test unit', propertyType: 'UNIT',
+    address: { streetAddress: '12 Test Street', suburb: 'Darwin', state: 'NT', postcode: '0800', latitude: -12.46, longitude: 130.84 },
+  };
+  assert.deepEqual(await client.listProperties(session), [{ id: 'property' }]);
+  await client.createProperty(session, property);
+  assert.deepEqual(calls, [
+    ['/properties', 'GET', { Authorization: `Bearer ${accessToken}` }, undefined],
+    ['/properties', 'POST', { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, JSON.stringify(property)],
+  ]);
+});

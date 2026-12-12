@@ -4,7 +4,15 @@
     "slug": "qcleano",
     "version": "0.1.0",
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationWhenInUsePermission": "Allow Qcleano to locate the property you want to add."
+        }
+      ]
     ]
   }
 }

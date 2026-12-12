@@ -31,7 +31,7 @@ The app uses the phone and verification code screens, cooldown, session restore,
 2. In `apps/mobile/.env`, set `EXPO_PUBLIC_API_ORIGIN` to your API origin. For the Android emulator, use `http://10.0.2.2:4000` and start the API bound to an interface the emulator can reach. For your iPhone, use an HTTPS staging API reachable from the phone. Use a matching Expo client or development build with Expo SecureStore.
 3. Run `pnpm --filter @qcleano/mobile dev`. Request a code, try an incorrect code, then verify the correct one. Restart the app to verify session restore. Sign out and restart again to verify the phone screen returns.
 
-Run `pnpm --filter @qcleano/mobile test` to test the client without SMS or native devices. The mobile sign-in UI ends at the signed-in state until the customer screens are connected.
+Run `pnpm --filter @qcleano/mobile test` to test the client without SMS or native devices. After sign-in the app opens [My properties](customer-properties.md#expo-property-screens).
 
 ## Android emulator without SMS billing
 

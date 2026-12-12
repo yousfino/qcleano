@@ -1,3 +1,27 @@
+export interface PropertyInput {
+  label: string;
+  propertyType: string;
+  address: {
+    streetAddress: string;
+    suburb: string;
+    state: string;
+    postcode: string;
+    latitude: number;
+    longitude: number;
+  };
+}
+
+export interface Property {
+  id: string;
+  label: string;
+  propertyType: string;
+  active: boolean;
+  address: (Omit<PropertyInput['address'], 'latitude' | 'longitude'> & {
+    latitude: number | null;
+    longitude: number | null;
+  }) | null;
+}
+
 export interface Session {
   accessToken: string;
   expiresAt: number;
@@ -67,6 +91,18 @@ export function createAuthClient(origin: string, send: typeof fetch = fetch) {
       const session = readSession({ accessToken: result?.accessToken, expiresAt: started + seconds * 1000 });
       if (!session) throw new Error('Invalid session.');
       return session;
+    },
+    async listProperties(session: Session): Promise<Property[]> {
+      const result = await request('/properties', { headers: { Authorization: `Bearer ${session.accessToken}` } });
+      if (!Array.isArray(result)) throw new Error('Invalid property list.');
+      return result;
+    },
+    async createProperty(session: Session, property: PropertyInput): Promise<void> {
+      await request('/properties', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(property),
+      });
     },
     async validate(session: Session): Promise<void> {
       await request('/auth/session', { headers: { Authorization: `Bearer ${session.accessToken}` } });
