@@ -15,3 +15,11 @@
 Pull requests run frozen installs, static checks, tests and builds. Future native delivery uses isolated staging services, TestFlight and Play testing tracks with production promotion gated on passing smoke tests and manual release approval. Before opening beta, exercise booking, payment, account deletion and restore procedures using synthetic data. Keep deployment credentials scoped to the release environment. Record build identifiers, configuration, database migration compatibility, rollback steps and the release owner before promotion.
 
 Authentication, authorisation, request validation, payment webhooks and retention controls belong with the features they protect. The bootstrap serves a liveness endpoint and displays its status. It handles no customer data.
+
+## Deployment accounts
+
+Use the existing Apple Developer and Google Play developer accounts for signing and beta distribution. Use the Bluehost-managed domain for application and API DNS and preserve the Zoho mail records. Claim application identifiers and configure DNS during deployment.
+
+Use the existing Stripe account's testing environment for fake cards on staging, with separate API keys and webhook signing secrets from the live application. Keep live credentials scoped to production when real payments are enabled. See [Stripe testing environments](https://docs.stripe.com/testing).
+
+The SMS integration already uses Twilio. Verify Australian delivery and expected cost per verification before enabling it. Evaluate the Expo push service first for notifications and check delivery requirements and costs against expected usage before introducing another provider.

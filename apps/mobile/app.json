@@ -1,1 +1,10 @@
-{"expo":{"name":"Qcleano","slug":"qcleano","version":"0.1.0"}}
+{
+  "expo": {
+    "name": "Qcleano",
+    "slug": "qcleano",
+    "version": "0.1.0",
+    "plugins": [
+      "expo-secure-store"
+    ]
+  }
+}

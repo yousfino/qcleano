@@ -1,4 +1,5 @@
-import { BadRequestException, Body, Controller, Header, Headers, HttpCode, Post, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Header, Headers, HttpCode, Post, Req } from '@nestjs/common';
+import { BookingService } from '../bookings/booking.service.js';
 import { CustomerAuthService } from './customer-auth.service.js';
 
 function readPayload(body: unknown): Record<string, unknown> {
@@ -18,7 +19,13 @@ function readPhone(value: unknown): string {
 
 @Controller('auth')
 export class CustomerAuthController {
-  constructor(private readonly auth: CustomerAuthService) {}
+  constructor(private readonly auth: CustomerAuthService, private readonly bookings: BookingService) {}
+
+  @Get('session')
+  @Header('Cache-Control', 'no-store')
+  async session(@Headers('authorization') authorization: string | undefined) {
+    return { customerId: await this.bookings.authenticate(authorization) };
+  }
 
   @Post('otp/request')
   @HttpCode(200)
